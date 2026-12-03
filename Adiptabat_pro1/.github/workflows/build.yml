@@ -1,0 +1,31 @@
+name: Build ESP32-C3 Firmware
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arduino CLI & ESP32 Core
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          export PATH=$PATH:$PWD/bin
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Compile for ESP32-C3 Super Mini
+        run: |
+          export PATH=$PATH:$PWD/bin
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs --export-binaries Adiptabat_pro1
+
+      - name: Upload Ready-to-Flash Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: adiptabat-firmware
+          path: Adiptabat_pro1/build/esp32.esp32.esp32c3/*.bin
+          
